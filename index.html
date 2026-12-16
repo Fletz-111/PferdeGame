@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Horse Rush – Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bd8e8;font-family:Inter,system-ui,Arial;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.pill{background:#10242bbd;border:1px solid #ffffff30;border-radius:14px;padding:9px 13px;backdrop-filter:blur(8px);font-size:13px}
+#top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#status{max-width:62vw}
+#help{position:absolute;top:66px;left:14px;font-size:12px;opacity:.9}
+#controls{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:space-between;align-items:end;padding:0 20px;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:#10242b55;border:2px solid #ffffff80;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffffc9;left:32px;top:32px;box-shadow:0 3px 12px #0005}
+#jump{width:86px;height:86px;border:0;border-radius:50%;background:#f4c65c;color:#36290d;font-weight:900;font-size:14px;box-shadow:0 5px 0 #b7832c;pointer-events:auto}
+#jump:active{transform:translateY(3px);box-shadow:0 2px 0 #b7832c}
+#banner{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(22px,5vw,42px);text-shadow:0 3px 8px #0009;text-align:center;display:none}
+#footer{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;color:#fff9;white-space:nowrap}
+@media(min-width:800px){#controls{padding:0 38px 16px}#help{top:72px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="top"><div class="pill"><b>🐎 HORSE RUSH</b><div id="status">Prototyp · Platz 1/4</div></div><div class="pill" id="checkpoint">Checkpoint 0/2</div></div>
+ <div id="help" class="pill">WASD / Pfeiltasten · Leertaste = Springen</div>
+ <div id="banner">LOS!</div>
+ <div id="controls"><div id="stick"><div id="knob"></div></div><button id="jump">SPRINGEN</button></div>
+ <div id="footer">Lokaler 3D-Prototyp · Multiplayer folgt als nächster Entwicklungsschritt</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bd8e8); scene.fog=new THREE.Fog(0x9bd8e8,35,115);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.8)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff7ff,0x55715e,2.1));
+const sun=new THREE.DirectionalLight(0xfff0d7,2.4);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const water= new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x29b8c5,.35));water.rotation.x=-Math.PI/2;water.position.y=-1.65;scene.add(water);
+const wood=mat(0x98633b),wood2=mat(0xb77b49),edge=mat(0x67452e),white=mat(0xf4eee1),black=mat(0x28272a),red=mat(0xc73532),gold=mat(0xd8a23b),hoof=mat(0x302a29);
+function box(parent,w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(parent,rt,rb,h,m,x,y,z,seg=12){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function makeHorse(color=0x8c4c2b,hat=true){
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+ const coat=mat(color),mane=mat(0x29201b),sock=mat(0xe9e0ce),skin=mat(0x3a2923);
+ let torso=new THREE.Mesh(new THREE.BoxGeometry(.72,.72,1.25),coat);torso.position.y=1.03;torso.castShadow=true;body.add(torso);
+ let chest=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),coat);chest.scale.set(1,1.25,.85);chest.position.set(0,1.15,.42);body.add(chest);
+ let neck=new THREE.Mesh(new THREE.CylinderGeometry(.19,.28,.85,10),coat);neck.position.set(0,1.55,.65);neck.rotation.x=-.35;neck.castShadow=true;body.add(neck);
+ let head=new THREE.Mesh(new THREE.BoxGeometry(.38,.42,.48),coat);head.position.set(0,1.94,.92);head.rotation.x=-.15;body.add(head);
+ let muzzle=new THREE.Mesh(new THREE.BoxGeometry(.34,.22,.25),skin);muzzle.position.set(0,1.79,1.15);body.add(muzzle);
+ for(const s of [-1,1]){let ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.28,7),coat);ear.position.set(s*.13,2.22,.84);ear.rotation.z=s*.16;body.add(ear);
+ let eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),black);eye.position.set(s*.195,1.99,1.05);body.add(eye);}
+ let hair=new THREE.Mesh(new THREE.BoxGeometry(.4,.16,.28),mane);hair.position.set(0,2.1,.77);body.add(hair);
+ // tail
+ let tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.72,8),mane);tail.position.set(0,.92,-.83);tail.rotation.x=-.28;body.add(tail);
+ const legs=[];
+ for(const x of [-.24,.24])for(const z of [-.42,.42]){
+   let pivot=new THREE.Group();pivot.position.set(x,.82,z);body.add(pivot);
+   let upper=new THREE.Mesh(new THREE.CylinderGeometry(.105,.085,.48,8),coat);upper.position.y=-.22;pivot.add(upper);
+   let lower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.055,.42,8),coat);lower.position.y=-.64;pivot.add(lower);
+   let foot=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.22),hoof);foot.position.set(0,-.88,.025);pivot.add(foot);
+   legs.push({pivot,phase:(x+z)*3});
+ }
+ // santa hat
+ if(hat){let brim=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.1,12),white);brim.position.set(0,2.22,.76);body.add(brim);
+ let cap=new THREE.Mesh(new THREE.ConeGeometry(.19,.48,10),red);cap.position.set(0,2.48,.76);cap.rotation.z=.22;body.add(cap);
+ let pom=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),white);pom.position.set(.1,2.72,.76);body.add(pom);}
+ root.userData={body,legs,hat,torso};return root;
+}
+const player=makeHorse(0x8a4c2c,true);scene.add(player);player.position.set(0,0,7);
+const rivals=[makeHorse(0xd3a13f,true),makeHorse(0xeeeeea,true),makeHorse(0x5b3832,true)];
+rivals.forEach((h,i)=>{scene.add(h);h.position.set((i-1)*1.25,.0,5-i*.5);});
+const track=[];
+function platform(x,z,w,d){let p=box(scene,w,.38,d,wood,x,-.1,z);box(scene,w+.1,.12,.12,edge,x,.12,z-d/2+.03);box(scene,w+.1,.12,.12,edge,x,.12,z+d/2-.03);track.push({x,z,w,d});return p}
+platform(0,9,8,12);platform(0,-1,8,7); // start area
+platform(0,-8,2.25,8); // narrow balance beam
+platform(0,-16,7,8);
+platform(0,-25,7,9);
+platform(0,-34,7,9);
+platform(0,-44,8,12);
+for(let z=-49;z>-59;z-=2.2)platform(0,z,8,2.2);
+function rail(x,z,len){box(scene,.16,.42,len,edge,x,.48,z)}
+rail(-1.12,-8,7.8);rail(1.12,-8,7.8);
+for(let z=-16;z>-44;z-=9){box(scene,7,.2,.3,edge,0,.2,z-3.5)}
+// rotating obstacle arms
+const obstacles=[];
+function spinner(z){let pivot=new THREE.Group();pivot.position.set(0,.75,z);scene.add(pivot);let beam=box(pivot,6,.3,.38,red,0,0,0);let cap1=cylinder(pivot,.22,.22,.48,white,-3,0,0);let cap2=cylinder(pivot,.22,.22,.48,white,3,0,0);cap1.rotation.z=Math.PI/2;cap2.rotation.z=Math.PI/2;obstacles.push(pivot)}
+spinner(-22);spinner(-39);
+const checkpointMeshes=[];
+for(const z of [-13,-32]){let g=new THREE.Group();g.position.set(0,.6,z);scene.add(g);let a=box(g,.14,1.3,.14,gold,-3.3,0,0),b=box(g,.14,1.3,.14,gold,3.3,0,0);let top=box(g,6.7,.14,.14,gold,0,.65,0);checkpointMeshes.push(g)}
+// decorative islands and pine trees
+const islandMat=mat(0x598b61),snow=mat(0xe7f5f2);
+for(let i=0;i<18;i++){let x=(Math.sin(i*12.7))*11,z=-i*3.4;let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1+((i%3)*.35),0),islandMat);rock.position.set(x,-1.2,z);rock.scale.y=.35;scene.add(rock);
+ if(i%2===0){let trunk=cylinder(scene,.12,.16,1.2,wood,x,-.45,z);let cone=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),mat(0x356c55));cone.position.set(x,.95,z);scene.add(cone);let top=new THREE.Mesh(new THREE.ConeGeometry(.62,1.5,7),snow);top.position.set(x,1.8,z);scene.add(top);}}
+let speed=0,velY=0,grounded=true,fallen=false,fallTimer=0,progress=0,cp=0,finished=false;
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0,active:false};const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');
+function joyMove(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,L=Math.hypot(dx,dy),max=39;if(L>max){dx*=max/L;dy*=max/L}joy.x=dx/max;joy.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{joy.active=true;stick.setPointerCapture(e.pointerId);joyMove(e)});stick.addEventListener('pointermove',e=>{if(joy.active)joyMove(e)});function endJoy(){joy.active=false;joy.x=joy.y=0;knob.style.transform=''}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+function jump(){if(grounded&&!fallen){velY=7.2;grounded=false}}
+function inNarrow(z){return z< -4 && z>-12}
+function isOnTrack(x,z){return track.some(t=>Math.abs(x-t.x)<t.w/2-.05&&z<t.z+t.d/2&&z>t.z-t.d/2)}
+function reset(){player.position.set(0,0,7);player.rotation.set(0,0,0);player.userData.body.rotation.set(0,0,0);fallen=false;fallTimer=0;velY=0;grounded=true;progress=0;cp=0;finished=false;document.querySelector('#banner').style.display='none'}
+function crash(){if(fallen)return;fallen=true;fallTimer=0;velY=3.5;document.querySelector('#banner').innerHTML='OH NEIN!<div style="font-size:15px">Du wirst zurückgesetzt …</div>';document.querySelector('#banner').style.display='block'}
+let last=performance.now(),elapsed=0;
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.033);last=now;elapsed+=dt;
+ obstacles.forEach((o,i)=>{o.rotation.y=Math.sin(elapsed*1.6+i)*.15;o.rotation.z=elapsed*(i%2?1.4:-1.6)});
+ const narrow=inNarrow(player.position.z);
+ if(!fallen&&!finished){
+  let forward=-(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?1:0);let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  forward+=-joy.y;side+=joy.x;let L=Math.hypot(forward,side);if(L>1){forward/=L;side/=L}
+  let maxSpeed=narrow?5.0:8.0;speed=THREE.MathUtils.damp(speed,forward*maxSpeed,4,dt);
+  player.position.z-=speed*dt;
+  let sideSpeed=narrow?2.2:5.2;player.position.x+=side*sideSpeed*dt;
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-3.65,3.65);
+  if(!grounded){velY-=17*dt;player.position.y+=velY*dt;if(player.position.y<=0){player.position.y=0;velY=0;grounded=true}}
+  if(!grounded&&player.position.y>.1)player.userData.body.rotation.x=THREE.MathUtils.damp(player.userData.body.rotation.x,-.12,3,dt);
+  else player.userData.body.rotation.x=THREE.MathUtils.damp(player.userData.body.rotation.x,narrow?-.42:0,5,dt);
+  if(narrow){player.userData.body.rotation.z=THREE.MathUtils.damp(player.userData.body.rotation.z,0,5,dt)}
+  else player.userData.body.rotation.z=THREE.MathUtils.damp(player.userData.body.rotation.z,-side*.08,6,dt);
+  player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-side*.14,5,dt);
+  player.userData.legs.forEach((l,i)=>{l.pivot.rotation.x=Math.sin(elapsed*12+l.phase)*(Math.abs(speed)/8)*.55});
+  if(!isOnTrack(player.position.x,player.position.z)&&player.position.z<9)crash();
+  for(const o of obstacles){let dz=Math.abs(player.position.z-o.position.z);if(dz<.65&&Math.abs(player.position.x)<3.2&&Math.abs(Math.sin(elapsed*1.6)*2.5)<1.9)crash()}
+  if(player.position.z<-13&&cp<1)cp=1;if(player.position.z<-32&&cp<2)cp=2;
+  if(player.position.z<-53){finished=true;document.querySelector('#banner').textContent='ZIEL ERREICHT!';document.querySelector('#banner').style.display='block'}
+  progress=Math.max(0,Math.min(100,Math.round((9-player.position.z)/62*100)));
+ }else if(fallen){fallTimer+=dt;player.userData.body.rotation.x+=dt*3.8;player.userData.body.rotation.z+=dt*2.7;player.position.y=Math.max(-.4,player.position.y-4*dt);if(fallTimer>2.2)reset()}
+ rivals.forEach((h,i)=>{h.position.z-=dt*(5.2+i*.25);h.position.x=Math.sin(elapsed*.9+i*2)*.7+(i-1)*1.0;h.userData.legs.forEach((l,j)=>l.pivot.rotation.x=Math.sin(elapsed*10+j+i)*.35);if(inNarrow(h.position.z))h.userData.body.rotation.x=-.42;else h.userData.body.rotation.x=0});
+ camera.position.lerp(new THREE.Vector3(player.position.x*.48,player.position.y+5.0,player.position.z+9.6),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.15,player.position.z-4.2);
+ document.querySelector('#status').textContent=`Fortschritt ${progress}% · ${narrow?'Balance-Modus':'Galopp'}`;
+ document.querySelector('#checkpoint').textContent=`Checkpoint ${cp}/2`;
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
