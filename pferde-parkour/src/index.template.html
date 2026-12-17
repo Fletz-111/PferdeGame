@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pferde-Parkour</title>
+<meta name="claude:search" content="Ein 3D-Pferderennen im Browser mit Hindernisparcours über einem Fluss. Man lenkt per Touch oder Tastatur, springt, sammelt XP und schaltet Skins frei. Demo-Modus.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<section class="screen" id="auth" hidden>
+  <form class="card" id="authForm">
+    <h1>🐴 Pferde-Parkour</h1>
+    <h2 id="authTitle">Konto erstellen</h2>
+    <input id="name" placeholder="Spielername" maxlength="16" autocomplete="username" autocapitalize="off">
+    <input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">
+    <p id="authError"></p>
+    <button class="primary" id="authGo">Los geht’s</button>
+    <button type="button" class="link" id="authSwitch">Ich habe schon ein Konto</button>
+    <p id="demo" hidden>Demo-Modus: Konten bleiben nur auf diesem Gerät.</p>
+  </form>
+</section>
+<section class="screen" id="menu" hidden>
+  <div id="who"></div>
+  <button class="primary" id="play">▶ Spielen</button>
+  <div class="row"><button class="secondary grow" id="withFriends">Mit Freunden spielen</button><button class="secondary" id="addFriend" aria-label="Freunde hinzufügen">👤<sup>+</sup><span id="badge" hidden></span></button></div>
+  <div class="levelbox"><header><span id="level"></span><span id="xp"></span></header><div class="bar"><i id="fill"></i></div><div id="gifts"></div></div>
+  <button class="secondary" id="skinBtn">🎨 Skin ändern</button>
+</section>
+<div id="hud" hidden>
+  <div id="top"><button id="quit" aria-label="Rennen verlassen">✕</button><div id="dots"></div><span id="time"></span></div>
+  <div id="place"></div><div id="banner"></div>
+  <div id="pad"><div id="knob"></div></div>
+  <div id="tip">Ziehen: lenken · nach unten: bremsen</div>
+  <button id="jump" aria-label="Springen">⤴</button>
+</div>
+<div id="sheet" hidden><div class="card" id="sheetBody"></div></div>
+<div id="toast" hidden></div>
+<!--CONFIG-->
+<script>
+/*JS*/
+</script>
+</body>
+</html>
